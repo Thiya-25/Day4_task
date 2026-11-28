@@ -1,71 +1,152 @@
+/*import React from 'react';
+import axios from 'axios';
+import { useEffect, useState } from 'react';
+function App() {
+  
+  const[apidata,setApiData] = useState([]);
 
-import "./App.css";
+  let api="https://jsonplaceholder.typicode.com/users";
+  useEffect(()=>{
+    getusers()
+    
+    console.log("api data",apidata)
+  },[])
 
-import dashboardData from "./data/dashboardData";
+  const d=()=>{
+    let d= axios.delete('https://jsonplaceholder.typicode.com/users')
+    console.log(d)
+    console.log(apidata)
+  }
 
-import Sidebar from "./components/Sidebar";
-import StatCard from "./components/StatCard";
-import RecentTasks from "./components/RecentTasks";
-import ActiveProjects from "./components/ActiveProjects";
+  const getusers=async()=>{
+    
+    let data = await axios.get(api)
+    setApiData(data.data)
+  }
+  return(
+    <div>
+      {apidata && apidata.map((user)=>(
+        <h1>{user.name}</h1>
+      ))}
+      <button onClick={d}>DELETE</button>
+    </div>
+  )
+}
+
+export default App */
+
+
+
+import React, { useEffect, useState } from 'react';
+import axios from 'axios';
 
 function App() {
-  const data = dashboardData;
+  const api = "https://jsonplaceholder.typicode.com/users";
+
+  const [apidata, setApiData] = useState([]);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [editId, setEditId] = useState(null);
+
+  // GET METHOD
+  const getusers = async () => {
+    const response = await axios.get(api);
+    setApiData(response.data);
+  };
+
+  useEffect(() => {
+    getusers();
+  }, []);
+
+  // POST AND PUT METHOD
+  const submit = async (e) => {
+    e.preventDefault();
+
+    const userData = {
+      name: name,
+      email: email
+    };
+
+    if (editId === null) {
+      // POST - ADD USER
+      const response = await axios.post(api, userData);
+
+      setApiData([...apidata, response.data]);
+      alert("User added successfully");
+    } else {
+      // PUT - UPDATE USER
+      const response = await axios.put(`${api}/${editId}`, userData);
+
+      setApiData(
+        apidata.map((user) =>
+          user.id === editId ? response.data : user
+        )
+      );
+
+      alert("User updated successfully");
+    }
+
+    setName("");
+    setEmail("");
+    setEditId(null);
+  };
+
+  // DELETE METHOD
+  const deleteUser = async (id) => {
+    await axios.delete(`${api}/${id}`);
+
+    setApiData(apidata.filter((user) => user.id !== id));
+    alert("User deleted successfully");
+  };
+
+  // EDIT USER
+  const editUser = (user) => {
+    setName(user.name);
+    setEmail(user.email);
+    setEditId(user.id);
+  };
 
   return (
-    <div className="dashboard-layout">
+    <div>
+      <h1>CRUD Operations using Axios</h1>
 
-      {/* Sidebar */}
-      <Sidebar menuItems={data.menu} />
+      <form onSubmit={submit}>
+        <input
+          placeholder="Name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
 
-      {/* Main Content */}
-      <main className="main-content">
+        <input
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
 
-        {/* Topbar */}
-        <header className="topbar">
-          <div className="search-box">
-            <span>⌕</span>
-            <input placeholder="Search projects, tasks, or team..." />
-          </div>
+        <button type="submit">
+          {editId === null ? "Add User" : "Update User"}
+        </button>
+      </form>
 
-          <div className="topbar-right">
-            <button className="notification">♡</button>
+      <hr />
 
-            <div className="profile">
-              <div className="avatar">
-                {data.user.name.charAt(0)}
-              </div>
-              <span>{data.user.name}</span>
-            </div>
-          </div>
-        </header>
+      <h2>User List</h2>
 
-        {/* Welcome Section */}
-        <section className="welcome">
-          <div>
-            <h1>Welcome back, {data.user.name} 👋</h1>
-            <p>Here's what's happening at PulseWorks AI today</p>
-          </div>
+      {apidata.map((user) => (
+        <div key={user.id}>
+          <p>
+            <strong>{user.name}</strong> - {user.email}
+          </p>
 
-          <span className="date">{data.user.date}</span>
-        </section>
+          <button onClick={() => editUser(user)}>
+            Edit
+          </button>
 
-        {/* Statistics */}
-        <section className="stats-grid">
-          {data.stats.map((stat) => (
-            <StatCard key={stat.title} stat={stat} />
-          ))}
-        </section>
-
-        {/* Dashboard Sections */}
-        <section className="dashboard-grid">
-
-          <RecentTasks tasks={data.tasks} />
-
-          <ActiveProjects projects={data.projects} />
-
-        </section>
-
-      </main>
+          <button onClick={() => deleteUser(user.id)}>
+            Delete
+          </button>
+        </div>
+      ))}
     </div>
   );
 }
